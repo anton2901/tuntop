@@ -422,6 +422,39 @@ func TestLatencyKeys(t *testing.T) {
 	}
 }
 
+// A running latency test blocks nothing, and t again stops it.
+func TestLatencyTestRunsAlongsideAndStops(t *testing.T) {
+	f := newFake()
+	m := loaded(t, f)
+	next, cmd := m.Update(key("t"))
+	m = next.(Model)
+	if cmd == nil || m.testStop == nil || m.busy != "" {
+		t.Fatalf("test did not start in the background: busy %q", m.busy)
+	}
+	if !strings.Contains(m.View(), "measuring latency") || !strings.Contains(m.View(), "stop test") {
+		t.Fatalf("no test indicator:\n%s", m.View())
+	}
+	// Connecting works while it runs.
+	m = run(t, m, key("enter"))
+	if len(f.connected) != 1 || strings.Contains(m.msg, "Please wait") {
+		t.Fatalf("connect during test: connected %v, msg %q", f.connected, m.msg)
+	}
+	stale := testDoneMsg{gen: m.testGen, err: context.Canceled}
+	m = run(t, m, key("t"))
+	if m.testStop != nil || m.msg != "Latency test stopped" {
+		t.Fatalf("t did not stop the test: msg %q", m.msg)
+	}
+	// The stopped call's late reply changes nothing.
+	m = run(t, m, stale)
+	if m.msg != "Latency test stopped" || m.msgErr {
+		t.Fatalf("stale reply shown: %q", m.msg)
+	}
+	// And a new test starts again.
+	if _, cmd := m.Update(key("t")); cmd == nil {
+		t.Fatal("test did not start after stop")
+	}
+}
+
 func TestSubscriptionsAddAndRemove(t *testing.T) {
 	f := newFake()
 	m := loaded(t, f)

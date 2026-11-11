@@ -120,6 +120,11 @@ type Model struct {
 	spinner   spinner.Model
 	busy      string // what is running, "" when idle
 
+	// A latency test runs on its own, so it blocks nothing; t or T again
+	// stops it. testGen tells a stopped test's late reply from the current.
+	testStop context.CancelFunc
+	testGen  int
+
 	msg    string
 	msgErr bool
 
@@ -190,6 +195,11 @@ type (
 		err  error
 	}
 	daemonErrMsg struct{ err error }
+	// testDoneMsg ends the latency test started as generation gen.
+	testDoneMsg struct {
+		gen int
+		err error
+	}
 )
 
 // Init loads everything and starts the refresh loop.
@@ -278,6 +288,17 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.setMsg(msg.err.Error(), true)
 		} else {
 			m.setMsg(msg.text, false)
+		}
+		return m, m.refresh()
+	case testDoneMsg:
+		if msg.gen != m.testGen {
+			return m, nil // stopped earlier: already reported
+		}
+		m.testStop = nil
+		if msg.err != nil {
+			m.setMsg(msg.err.Error(), true)
+		} else {
+			m.setMsg(m.t.S("Latency measured"), false)
 		}
 		return m, m.refresh()
 	case spinner.TickMsg:
@@ -620,11 +641,25 @@ func (m *Model) moveSub(by int) tea.Cmd {
 	})
 }
 
+// test starts a latency test in the background, or stops the running one.
+// Rows fill in as the daemon measures them: the refresh loop picks them up.
 func (m *Model) test(keys []string) tea.Cmd {
-	return m.do(m.t.S("measuring latency"), func(ctx context.Context) (string, error) {
-		_, err := m.c.Test(ctx, keys)
-		return m.t.S("Latency measured"), err
-	})
+	m.testGen++
+	if m.testStop != nil {
+		m.testStop()
+		m.testStop = nil
+		m.setMsg(m.t.S("Latency test stopped"), false)
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	m.testStop = cancel
+	m.msg = ""
+	gen, c := m.testGen, m.c
+	return func() tea.Msg {
+		defer cancel()
+		_, err := c.Test(ctx, keys)
+		return testDoneMsg{gen, err}
+	}
 }
 
 // --- list helpers

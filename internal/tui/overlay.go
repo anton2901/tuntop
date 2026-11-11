@@ -335,7 +335,7 @@ func (m Model) helpLines() []string {
 		{"↑↓ PgUp PgDn", "move"},
 		{"Enter", "connect to the server under the cursor"},
 		{"o / Space", "turn the VPN on (last server) or off"},
-		{"t / T", "measure latency: all / the server under the cursor"},
+		{"t / T", "measure latency: all / the server under the cursor; again to stop"},
 		{"/", "filter servers by name; Esc clears"},
 		{"i", "server details"},
 		{"*", "add to or remove from favorites (listed first)"},

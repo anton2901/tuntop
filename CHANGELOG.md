@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- TUI: a latency test no longer blocks other actions; press `t` (or `T`)
+  again to stop it. Results fill in as servers answer.
+
+### Fixed
+
+- A stopped latency test (TUI closed, CLI interrupted) no longer marks the
+  servers it did not reach as failed.
+
 ## [0.3.0] - 2026-10-31
 
 ### Added

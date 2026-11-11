@@ -224,6 +224,9 @@ func (m Model) mainBox(lay screen) boxSpec {
 		b.topRight = th.err().Render(m.msg)
 	case m.msg != "":
 		b.topRight = th.ok().Render(m.msg)
+	case m.testStop != nil:
+		b.topRight = th.hi().Render(m.spinner.View()) + th.text().Render(" "+m.t.S("measuring latency")+"… ") +
+			th.hi().Render("t") + th.dim().Render(" "+m.t.S("stop"))
 	}
 
 	var hints []hint
@@ -234,13 +237,17 @@ func (m Model) mainBox(lay screen) boxSpec {
 		if m.status.Connected {
 			onoff = m.t.S("off")
 		}
+		testHint := m.t.S("latency")
+		if m.testStop != nil {
+			testHint = m.t.S("stop test")
+		}
 		// Most important first: what does not fit is dropped from the end.
 		hints = []hint{
 			{"↑↓", m.t.S("select")},
 			{"↵", m.t.S("connect")},
 			{"o", onoff},
 			{"esc", m.t.S("menu")},
-			{"t", m.t.S("latency")},
+			{"t", testHint},
 			{"/", m.t.S("filter")},
 			{"i", m.t.S("info")},
 			{"*", m.t.S("favorite")},

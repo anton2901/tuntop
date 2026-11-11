@@ -408,6 +408,32 @@ func TestLatency(t *testing.T) {
 	}
 }
 
+// A stopped test keeps the results it has and does not mark the servers it
+// did not finish as failed.
+func TestLatencyStopped(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	if _, err := e.client.AddSubscription(ctx, api.AddSubscriptionRequest{URL: "https://a.example.com/s/a"}); err != nil {
+		t.Fatal(err)
+	}
+	e.d.probe = func(ctx context.Context, profile []byte) (time.Duration, error) {
+		if strings.Contains(string(profile), "de.example.com") {
+			<-ctx.Done()
+			return 0, ctx.Err()
+		}
+		return 42 * time.Millisecond, nil
+	}
+	tctx, cancel := context.WithTimeout(ctx, 200*time.Millisecond)
+	defer cancel()
+	if _, err := e.d.Test(tctx, nil); err == nil {
+		t.Fatal("stopped test returned no error")
+	}
+	servers, _ := e.client.Servers(ctx)
+	if servers[0].Latency != 42 || servers[1].Latency != 0 {
+		t.Fatalf("after stop: %+v", servers)
+	}
+}
+
 func TestLogRing(t *testing.T) {
 	r := NewLogRing(3)
 	for _, l := range []string{"a\n", "b\nc\n", "d\n"} {

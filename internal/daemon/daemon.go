@@ -918,12 +918,21 @@ func (d *Daemon) Test(ctx context.Context, keys []string) ([]api.Server, error) 
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			sem <- struct{}{}
+			select {
+			case sem <- struct{}{}:
+			case <-ctx.Done():
+				return
+			}
 			defer func() { <-sem }()
 			pctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 			defer cancel()
 			ms := -1
-			if dur, err := d.probe(pctx, j.profile); err == nil {
+			dur, err := d.probe(pctx, j.profile)
+			if ctx.Err() != nil {
+				// Stopped by the caller: not a verdict on the server.
+				return
+			}
+			if err == nil {
 				ms = max(int(dur.Milliseconds()), 1)
 			}
 			d.mu.Lock()
@@ -943,8 +952,12 @@ func (d *Daemon) Test(ctx context.Context, keys []string) ([]api.Server, error) 
 			ok++
 		}
 	}
+	if ctx.Err() != nil {
+		log.Printf("latency test stopped")
+		return res, ctx.Err()
+	}
 	log.Printf("latency test: %d of %d servers answer", ok, tested)
-	return res, ctx.Err()
+	return res, nil
 }
 
 // Traffic reports throughput and history.
