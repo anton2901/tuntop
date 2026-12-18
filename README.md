@@ -253,7 +253,33 @@ Requires Go 1.27+ and [golangci-lint](https://golangci-lint.run/) v2.
 make                # lint (for this OS and Linux), test, build into bin/
 make build-linux    # linux/amd64 into bin/linux-amd64/
 make build-darwin   # macOS arm64 and amd64 into bin/darwin-*/
-make test-remote HOST=<ssh-host>   # unit tests on a Linux machine without Go
+make test           # run tests locally with the race detector
+```
+
+To test the latest changes on another Mac or Linux machine, switch to
+`main` in a clean clone, run `git pull --ff-only origin main`, then
+`make test build`. CI also tests both operating systems.
+
+## Releasing
+
+Update CHANGELOG.md, push the commit to `main` and wait for CI. Use an
+unused tag such as `v0.4.0-rc.2`. Stable releases require notes under
+`## [X.Y.Z]`. Release candidates can use `## [Unreleased]`.
+
+```bash
+make release-dry-run TAG=v0.4.0-rc.2  # read-only checks against origin
+make release TAG=v0.4.0-rc.2          # push the tag and trigger GitHub Actions
+git fetch --tags origin               # bring the new tag into this clone
+```
+
+Both targets require a clean working tree, HEAD matching GitHub's main
+branch and a tag absent locally and on origin. The release workflow runs
+tests and GoReleaser creates a draft. Review the notes, archives, packages
+and checksums in GitHub Releases before publishing. After publication,
+verify the download without installing:
+
+```bash
+TUNTOP_VERSION=0.4.0-rc.2 TUNTOP_DOWNLOAD=1 sh scripts/get.sh
 ```
 
 ## Contributing

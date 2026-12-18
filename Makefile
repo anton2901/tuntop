@@ -8,7 +8,7 @@ PKG      := github.com/anton2901/tuntop/internal/version
 LDFLAGS  := -s -w -X $(PKG).Version=$(VERSION) -X $(PKG).Commit=$(COMMIT) -X $(PKG).Date=$(DATE)
 BINARIES := tuntop tuntopd
 
-.PHONY: all build build-linux build-darwin push-test test test-remote lint fmt tidy clean release-check release-snapshot
+.PHONY: all build build-linux build-darwin test lint fmt tidy clean print-version release release-dry-run release-check release-snapshot
 
 all: lint test build
 
@@ -25,10 +25,8 @@ build-linux:
 			-o bin/linux-amd64/$$b ./cmd/$$b || exit 1; \
 	done
 
-## push-test: copy a linux build and its installer to a test machine: make push-test HOST=<ssh-host>
-push-test:
-	@test -n "$(HOST)" || { echo "usage: make push-test HOST=<ssh-host>"; exit 2; }
-	scripts/push-testkit.sh $(HOST)
+print-version:
+	@printf '%s\n' "$(VERSION)"
 
 ## build-darwin: cross-compile for macOS (Apple Silicon and Intel) into bin/darwin-*/
 build-darwin:
@@ -41,11 +39,6 @@ build-darwin:
 test:
 	go test -race ./...
 
-## test-remote: run the unit tests on a Linux machine without Go: make test-remote HOST=<ssh-host>
-test-remote:
-	@test -n "$(HOST)" || { echo "usage: make test-remote HOST=<ssh-host>"; exit 2; }
-	scripts/test-remote.sh $(HOST)
-
 ## lint: static analysis and formatting check, for this OS and for Linux
 lint:
 	golangci-lint run
@@ -57,6 +50,14 @@ fmt:
 
 # GoReleaser runs from source at a pinned version; nothing to install.
 GORELEASER := go run github.com/goreleaser/goreleaser/v2@v2.18.3
+
+## release-dry-run: check TAG=vX.Y.Z against origin without writing refs
+release-dry-run:
+	@bash scripts/release.sh --dry-run "$$TAG"
+
+## release: push only TAG=vX.Y.Z to start the draft release workflow
+release:
+	@bash scripts/release.sh --push "$$TAG"
 
 ## release-check: validate .goreleaser.yaml
 release-check:

@@ -10,7 +10,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 make build-darwin
-version=$(bin/darwin-arm64/tuntop version | awk '{print $2}')
+version=$(make -s --no-print-directory print-version)
 name="tuntop-$version-macos"
 stage="dist/$name"
 
@@ -24,7 +24,6 @@ cp packaging/macos/INSTALL.ru.md "$stage/УСТАНОВКА.md"
 cp LICENSE README.md "$stage/"
 chmod +x "$stage"/*.sh "$stage"/bin/*/*
 
-# ditto keeps permissions and makes a zip Finder opens with a double click.
-(cd dist && ditto -c -k --norsrc --noextattr --noqtn --keepParent "$name" "$name.zip")
+(cd dist && zip -qr "$name.zip" "$name")
 rm -rf "$stage"
 echo "dist/$name.zip"

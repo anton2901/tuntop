@@ -14,8 +14,7 @@ import (
 )
 
 // fakeLinux replaces netlink and commands: these tests never touch the
-// network of the machine they run on (they run on a test host as root
-// too, see scripts/test-remote.sh).
+// network of the machine they run on.
 type fakeLinux struct {
 	link   netlink.Link
 	addr   string
